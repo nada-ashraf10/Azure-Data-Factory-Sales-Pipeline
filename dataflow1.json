@@ -1,0 +1,71 @@
+{
+    "name": "dataflow1",
+    "properties": {
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "DelimitedText2",
+                        "type": "DatasetReference"
+                    },
+                    "name": "source1"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "DelimitedText3",
+                        "type": "DatasetReference"
+                    },
+                    "name": "sink1"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "derivedColumn1"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          order_id as string,",
+                "          order_date as string,",
+                "          customer_id as string,",
+                "          product as string,",
+                "          category as string,",
+                "          quantity as string,",
+                "          unit_price as string,",
+                "          {Total Amount} as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     ignoreNoFilesFound: false) ~> source1",
+                "source1 derive(order_id = iifNull(order_id, 'None',order_id ),",
+                "          customer_id = iifNull(trim(customer_id), 'Unknown'),",
+                "          order_date = iifNull(toDate(order_date), toDate('1900-01-01')),",
+                "          product = iifNull(product, 'Other'),",
+                "          category = iif(lower(category) == 'elec' || lower(category) == 'electronics', 'Electronics', iifNull(category, 'General')),",
+                "          quantity = iifNull(abs(toInteger(quantity)), 1),",
+                "          unit_price = iifNull(abs(toDouble(unit_price)), 0.00),",
+                "          {Total Amount} = iifNull(abs(toDouble(quantity)) * abs(toDouble(unit_price)), 0.0)) ~> derivedColumn1",
+                "derivedColumn1 sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     input(",
+                "          order_id as string,",
+                "          order_date as string,",
+                "          customer_id as string,",
+                "          product as string,",
+                "          category as string,",
+                "          quantity as string,",
+                "          unit_price as string,",
+                "          {Total Amount} as string",
+                "     ),",
+                "     umask: 0022,",
+                "     preCommands: [],",
+                "     postCommands: [],",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> sink1"
+            ]
+        }
+    }
+}
